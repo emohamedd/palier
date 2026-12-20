@@ -1,0 +1,6 @@
+# Adds live code and a local port for the engine: docker compose -f compose.yaml -f compose.dev.yaml up db engine
+services:
+  engine:
+    volumes: ["./engine:/srv"]
+    ports: ["127.0.0.1:8100:8000"]
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir /srv/app

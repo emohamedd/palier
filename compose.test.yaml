@@ -1,0 +1,27 @@
+# Everything the tests need, on an empty database of its own:
+# docker compose -p palier-test -f compose.yaml -f compose.test.yaml up -d --wait web
+# docker compose -p palier-test -f compose.yaml -f compose.test.yaml run --rm tests
+services:
+  engine:
+    environment:
+      MCP_TOKEN: token-for-tests-only
+      LLM_BASE_URL: http://model:9000/v1
+      LLM_MODEL: stand-in
+    depends_on:
+      db: {condition: service_healthy}
+      model: {condition: service_started}
+  model:
+    image: python:3.13-alpine
+    command: python -u /model.py
+    volumes: ["./engine/tests/stand_in_model.py:/model.py:ro"]
+  tests:
+    image: palier-engine
+    profiles: [tests]
+    user: root
+    environment:
+      DATABASE_URL: postgresql://palier:${DB_PASSWORD:-palier}@db:5432/palier
+      PALIER_URL: http://web:3000
+      ENGINE_URL: http://engine:8000
+      MODEL_URL: http://model:9000
+    volumes: ["./engine:/srv"]
+    command: sh -c "pip install -q --root-user-action=ignore pytest==9.2.0 && python -m pytest -q -p no:cacheprovider tests"
